@@ -1,0 +1,4 @@
+# Replace UUIDs and network paths with values from your own host.
+UUID=ROOT_FILESYSTEM_UUID / ext4 errors=remount-ro 0 1
+UUID=SWAP_UUID none swap sw 0 0
+//fileserver.example.com/backup_share /mnt/backup_share cifs rw,vers=3.0,credentials=/root/.smbcredentials,dir_mode=0775,file_mode=0775 0 0

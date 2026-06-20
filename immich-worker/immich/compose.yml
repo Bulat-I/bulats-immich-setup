@@ -1,0 +1,94 @@
+name: immich
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  immich-server:
+    container_name: immich_server
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:?set IMMICH_VERSION in .env}
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - ${UPLOAD_LOCATION:?set UPLOAD_LOCATION in .env}:/data
+      - /etc/localtime:/etc/localtime:ro
+    env_file:
+      - .env
+    ports:
+      - "2283:2283"
+    depends_on:
+      redis:
+        condition: service_healthy
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      disable: false
+    logging: *default-logging
+
+  immich-machine-learning:
+    container_name: immich_machine_learning
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:?set IMMICH_VERSION in .env}-openvino
+    device_cgroup_rules:
+      - "c 189:* rmw"
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - model-cache:/cache
+      - /dev/bus/usb:/dev/bus/usb
+    env_file:
+      - .env
+    restart: unless-stopped
+    healthcheck:
+      disable: false
+    logging: *default-logging
+
+  redis:
+    container_name: immich_redis
+    image: docker.io/valkey/valkey:9@sha256:3b55fbaa0cd93cf0d9d961f405e4dfcc70efe325e2d84da207a0a8e6d8fde4f9
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+    restart: unless-stopped
+    logging: *default-logging
+
+  database:
+    container_name: immich_postgres
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      POSTGRES_USER: ${DB_USERNAME:?set DB_USERNAME in .env}
+      POSTGRES_DB: ${DB_DATABASE_NAME:?set DB_DATABASE_NAME in .env}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - ${DB_DATA_LOCATION:?set DB_DATA_LOCATION in .env}:/var/lib/postgresql/data
+    shm_size: 128mb
+    restart: unless-stopped
+    healthcheck:
+      disable: false
+    logging: *default-logging
+
+  wireguard-client:
+    profiles: ["wireguard"]
+    container_name: wireguard-client
+    build:
+      context: .
+    image: wireguard-client:latest
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+    environment:
+      WG_ADDRESS: ${WG_ADDRESS:-10.0.0.2/24}
+      WG_PING_TARGET: ${WG_PING_TARGET:-10.0.0.1}
+      WG_EGRESS_INTERFACE: ${WG_EGRESS_INTERFACE:-eth0}
+      WG_DNS_SERVER: ${WG_DNS_SERVER:-1.1.1.1}
+    volumes:
+      - /lib/modules:/lib/modules:ro
+      - ./wg0.conf:/etc/wireguard/wg0.conf:ro
+    restart: unless-stopped
+    logging: *default-logging
+
+volumes:
+  model-cache:

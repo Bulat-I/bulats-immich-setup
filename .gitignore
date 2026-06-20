@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+wg0.conf
+*.key
+*.pem
+*.p12
+*.pfx
+*credentials*
+*.sqlite
+*.sqlite3
+*.sql
+*.dump
+*.backup
+.DS_Store
