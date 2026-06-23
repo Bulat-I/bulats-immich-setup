@@ -81,8 +81,9 @@ services:
       - NET_ADMIN
     environment:
       WG_ADDRESS: ${WG_ADDRESS:-10.0.0.2/24}
+      WG_NETWORK: ${WG_NETWORK:-10.0.0.0/24}
       WG_PING_TARGET: ${WG_PING_TARGET:-10.0.0.1}
-      WG_EGRESS_INTERFACE: ${WG_EGRESS_INTERFACE:-eth0}
+      WG_EGRESS_INTERFACE: ${WG_EGRESS_INTERFACE:-}
       WG_DNS_SERVER: ${WG_DNS_SERVER:-1.1.1.1}
     volumes:
       - /lib/modules:/lib/modules:ro

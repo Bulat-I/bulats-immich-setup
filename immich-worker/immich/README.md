@@ -24,3 +24,8 @@ cp wg0.conf.example wg0.conf
 # Fill wg0.conf locally. Never commit it.
 docker compose --profile wireguard up -d
 ```
+
+The WireGuard entrypoint detects the host's default-route interface for NAT.
+Set `WG_EGRESS_INTERFACE` only when an explicit interface is required. Firewall
+rules are checked before insertion so container restarts do not accumulate
+duplicates.
